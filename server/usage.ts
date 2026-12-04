@@ -433,7 +433,8 @@ export class Usage {
           },
         ];
       },
-      // Pure disk-cache read: never runs `agy -p /usage` on background polling.
+      // Fetch via `agy -p /usage` with 60s cooldown and in-flight deduplication;
+      // falls back to the last persisted cache if a transient CLI failure occurs.
       fetch: async (value) => {
         const { cachePath } = input.parse(value);
         if (this.account && !isAccountSignedIn(this.account.profileDir)) {
@@ -442,19 +443,20 @@ export class Usage {
             detail: `账号「${this.account.label}」尚未登录。`,
           });
         }
-        const cached = readUsageCacheFile(cachePath);
-        if (!cached || cached.windows.length === 0) {
-          return unavailable({
-            kind: "no_quota",
-            detail:
-              "尚未手动刷新额度。请在「设置 → 插件 → Better Paseo Antigravity」中点击「刷新额度」。",
-          });
+        try {
+          const result = await this.refreshNow();
+          return result.report;
+        } catch (error) {
+          const cached = readUsageCacheFile(cachePath);
+          if (cached && cached.windows.length > 0) {
+            return {
+              status: "available",
+              observedAt: cached.fetchedAt,
+              windows: cached.windows,
+            };
+          }
+          throw error;
         }
-        return {
-          status: "available",
-          observedAt: cached.fetchedAt,
-          windows: cached.windows,
-        };
       },
     };
   }

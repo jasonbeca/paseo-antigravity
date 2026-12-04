@@ -56,7 +56,7 @@ test("installation inspect preserves custom prefix without acp", async () => {
   assert.equal(result.status, "installed");
   if (result.status === "installed") assert.equal(result.version, "1.5.15");
 });
-test("Plugin usage source only reads cache in fetch and updates on manual refreshNow", async () => {
+test("Plugin usage source fetches via agy -p /usage with 60s cooldown and in-flight dedup", async () => {
   const fakeHome = mkdtempSync(path.join(tmpdir(), "paseo-agy-manual-usage-"));
   try {
     const usage = new Usage(undefined, fakeHome);
@@ -71,35 +71,25 @@ test("Plugin usage source only reads cache in fetch and updates on manual refres
     const accounts = await s.discover({ kind: "global", launch: launch() });
     assert.equal(accounts.length, 1);
 
-    // Before manual refresh: fetch never runs agy and returns unavailable
-    const before = await s.fetch(accounts[0]!.input);
-    assert.equal(before.status, "unavailable");
-
-    // Manual refresh runs agy -p /usage once and writes persistent cache;
-    // concurrent clicks share the single in-flight promise.
-    const [refreshed, concurrent] = await Promise.all([
-      usage.refreshNow(),
+    // Fetching directly via UsageSource runs agy -p /usage and populates cache;
+    // concurrent calls share the single in-flight promise.
+    const [result, concurrent] = await Promise.all([
+      s.fetch(accounts[0]!.input),
       usage.refreshNow(),
     ]);
-    assert.equal(refreshed.report.status, "available");
-    assert.equal(refreshed.fromCache, false);
-    assert.equal(concurrent.fetchedAt, refreshed.fetchedAt);
-    assert.match(refreshed.summary, /25%/);
+    assert.equal(result.status, "available");
+    assert.equal(concurrent.report.status, "available");
+    if (result.status === "available") {
+      assert.equal(result.observedAt, concurrent.fetchedAt);
+      assert.equal(result.windows.length, 1);
+      assert.equal(result.windows[0]?.usedPct, 25);
+    }
 
     // Repeating within 60s cooldown returns cached result without spawning agy
     const cooled = await usage.refreshNow();
     assert.equal(cooled.fromCache, true);
-    assert.equal(cooled.fetchedAt, refreshed.fetchedAt);
+    assert.equal(cooled.fetchedAt, concurrent.fetchedAt);
     assert.ok((cooled.cooldownRemainingSec ?? 0) >= 1);
-
-    // Subsequent fetch reads cached report without spawning agy
-    const result = await s.fetch(accounts[0]!.input);
-    assert.equal(result.status, "available");
-    if (result.status === "available") {
-      assert.equal(result.observedAt, refreshed.fetchedAt);
-      assert.equal(result.windows.length, 1);
-      assert.equal(result.windows[0]?.usedPct, 25);
-    }
 
     assert.equal(
       (await s.discover({

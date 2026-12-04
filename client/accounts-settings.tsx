@@ -385,7 +385,7 @@ export function AccountsSettings({ theme, layout }: PluginSurfaceProps) {
         <SettingsCard>
           <SettingsRow
             label="默认账号（Better Paseo Antigravity）"
-            hint="始终沿用本机原有 agy CLI 登录，不受下方独立账号影响。额度仅在手动点击刷新时查询。"
+            hint="始终沿用本机原有 agy CLI 登录，不受下方独立账号影响。支持在 Usage 面板自动拉取，也可在此手动刷新（带 60 秒冷却防抖）。"
           >
             <View style={styles.statusRow}>
               <View
