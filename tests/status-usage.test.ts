@@ -56,7 +56,7 @@ test("installation inspect preserves custom prefix without acp", async () => {
   assert.equal(result.status, "installed");
   if (result.status === "installed") assert.equal(result.version, "1.5.15");
 });
-test("Plugin usage source fetches via agy -p /usage with 60s cooldown and in-flight dedup", async () => {
+test("Plugin usage source fetches via agy usage --json with 60s cooldown and in-flight dedup", async () => {
   const fakeHome = mkdtempSync(path.join(tmpdir(), "paseo-agy-manual-usage-"));
   try {
     const usage = new Usage(undefined, fakeHome);
@@ -71,7 +71,7 @@ test("Plugin usage source fetches via agy -p /usage with 60s cooldown and in-fli
     const accounts = await s.discover({ kind: "global", launch: launch() });
     assert.equal(accounts.length, 1);
 
-    // Fetching directly via UsageSource runs agy -p /usage and populates cache;
+    // Fetching directly via UsageSource runs agy usage --json and populates cache;
     // concurrent calls share the single in-flight promise.
     const [result, concurrent] = await Promise.all([
       s.fetch(accounts[0]!.input),

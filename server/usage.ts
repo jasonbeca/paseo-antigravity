@@ -188,10 +188,11 @@ const ISOLATED_USAGE_STRIPPED_ENV_KEYS = new Set([
 ]);
 
 /**
- * `agy -p /usage` (CLI print mode) ignores `GEMINI_HOME` and does not accept
- * `--gemini-dir`; it always reads credentials from `<HOME>/.gemini/antigravity-cli`.
- * Run print-mode usage inside an ephemeral synthetic HOME whose `.gemini` points
- * to the account's isolated profile directory so every account reports its own quota.
+ * `agy usage --json` ignores `GEMINI_HOME` and does not accept `--gemini-dir`;
+ * it always reads credentials from `<HOME>/.gemini/antigravity-cli`.
+ * Run `agy usage --json` inside an ephemeral synthetic HOME whose `.gemini`
+ * points to the account's isolated profile directory so every account reports
+ * its own quota.
  */
 async function withIsolatedUsageHome<T>(
   baseEnv: Readonly<Record<string, string>>,
@@ -266,9 +267,8 @@ export class Usage {
   }
 
   /**
-   * Explicitly invoked only when the user clicks "刷新额度" in plugin settings.
-   * Deduplicates concurrent clicks (in-flight lock) and enforces a 60s cooldown
-   * so accidental rapid clicks never spawn duplicate `agy -p /usage` processes.
+   * Refreshes usage via `agy usage --json` with an in-flight lock and a 60s
+   * cooldown so concurrent or repeated triggers never spawn duplicate processes.
    */
   async refreshNow(explicitLaunch?: ProviderLaunch): Promise<RefreshUsageResult> {
     if (this.account && !isAccountSignedIn(this.account.profileDir)) {
@@ -336,7 +336,7 @@ export class Usage {
 
     const acpIndex = launch.args.indexOf("acp");
     const prefix = acpIndex < 0 ? launch.args : launch.args.slice(0, acpIndex);
-    const commandArgs = [...prefix, "-p", "/usage", "--output-format", "json"];
+    const commandArgs = [...prefix, "usage", "--json"];
 
     const runUsage = (env: Record<string, string>) =>
       execCommand(launch.command, commandArgs, {
@@ -433,7 +433,7 @@ export class Usage {
           },
         ];
       },
-      // Fetch via `agy -p /usage` with 60s cooldown and in-flight deduplication;
+      // Fetch via `agy usage --json` with 60s cooldown and in-flight deduplication;
       // falls back to the last persisted cache if a transient CLI failure occurs.
       fetch: async (value) => {
         const { cachePath } = input.parse(value);

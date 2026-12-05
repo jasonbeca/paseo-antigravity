@@ -283,7 +283,7 @@ test("account provider status and catalog cache key stay isolated per account", 
   }
 });
 
-test("multi-account usage isolates HOME per account for print-mode agy /usage and normalizes epoch-0 resets", async () => {
+test("multi-account usage isolates HOME per account for agy usage --json and normalizes epoch-0 resets", async () => {
   const rootDir = makeTempDir("paseo-agy-usage-iso-");
   const fakeHome = makeTempDir("paseo-agy-usage-home-");
   try {

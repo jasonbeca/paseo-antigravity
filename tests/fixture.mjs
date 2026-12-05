@@ -16,9 +16,13 @@ if (process.argv.includes("--version")) {
   console.log("1.5.15");
   process.exit(0);
 }
-if (process.argv.includes("/usage")) {
+if (process.argv.includes("usage") && process.argv.includes("--json")) {
+  if (process.argv.includes("-p") || process.argv.includes("/usage")) {
+    process.stderr.write("unexpected legacy -p /usage invocation\n");
+    process.exit(3);
+  }
   if (process.env.SCENARIO === "strict-home-usage") {
-    // Mirror real `agy -p /usage`: ignores GEMINI_HOME and reads token strictly from $HOME/.gemini/antigravity-cli.
+    // Mirror real `agy usage --json`: ignores GEMINI_HOME and reads token strictly from $HOME/.gemini/antigravity-cli.
     if (
       process.env.XDG_CONFIG_HOME ||
       process.env.ANTIGRAVITY_HOME ||
